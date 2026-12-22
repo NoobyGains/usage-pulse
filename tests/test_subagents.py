@@ -5,7 +5,7 @@ a session accumulates them quietly. Four surfaces are covered here:
 
 * ``SubagentStart`` / ``SubagentStop`` bookkeeping — including the two ways it
   can drift: a Stop hook that never fires, and a session change;
-* ``subagentStatusLine`` row rendering, which must degrade to Claude Code's own
+* agent-panel row rendering, which must degrade to Claude Code's own
   rendering rather than emit a broken row;
 * the caps widget, whose denominators come from config because Claude Code
   enforces its limits without reporting them;

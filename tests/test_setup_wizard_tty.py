@@ -295,7 +295,7 @@ class SetupWizardOnATerminalTest(unittest.TestCase):
         data = json.loads(w.settings.read_text(encoding="utf-8"))
         self.assertEqual(data["statusLine"]["type"], "command")
         self.assertIn("claude_status.py", data["statusLine"]["command"])
-        self.assertIn("--subagent-status-line", data["subagentStatusLine"]["command"])
+        self.assertNotIn("subagentStatusLine", data)
         for event in ("SubagentStart", "SubagentStop", "TeammateIdle", "TaskCreated", "TaskCompleted"):
             self.assertIn(event, data.get("hooks", {}), f"default hook groups install {event}")
         self.assertEqual(w.pulse_command.read_text(encoding="utf-8"),

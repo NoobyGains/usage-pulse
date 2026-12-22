@@ -115,9 +115,9 @@ class SyncInstallPathTest(_Sandbox):
         self.write_settings(self.old)
         self.assertEqual(cs.cmd_sync_install_path(), 0)
         data = self.settings_data()
-        for key in ("statusLine", "subagentStatusLine"):
-            self.assertIn("usage-pulse", data[key]["command"], key)
-            self.assertNotIn("claude-pulse", data[key]["command"], key)
+        self.assertIn("usage-pulse", data["statusLine"]["command"])
+        self.assertNotIn("claude-pulse", data["statusLine"]["command"])
+        self.assertNotIn("subagentStatusLine", data)
         for event in ("SubagentStart", "SubagentStop"):
             cmds = [h["command"] for e in data["hooks"][event] for h in e["hooks"]]
             self.assertTrue(any("usage-pulse" in c for c in cmds), event)
@@ -145,8 +145,18 @@ class SyncInstallPathTest(_Sandbox):
         self.assertIn("usage-pulse", data["statusLine"]["command"])
         self.assertNotIn("hooks", data)
 
+    def test_the_deprecated_agent_rows_go_even_when_the_path_is_current(self):
+        before = json.loads(self.write_settings(self.new))
+        self.assertEqual(cs.cmd_sync_install_path(), 0)
+        del before["subagentStatusLine"]
+        self.assertEqual(self.settings_data(), before)
+        self.assertTrue(list((self.state / "settings-backups").glob("*settings.json.*")))
+
     def test_nothing_happens_when_the_path_is_already_current(self):
-        before = self.write_settings(self.new)
+        data = json.loads(self.write_settings(self.new))
+        data["subagentStatusLine"]["command"] = "my-rows.sh"
+        before = json.dumps(data)
+        self.settings.write_text(before, encoding="utf-8")
         self.assertEqual(cs.cmd_sync_install_path(), 0)
         self.assertEqual(self.settings.read_text(encoding="utf-8"), before)
         self.assertEqual(self.out.getvalue(), "")

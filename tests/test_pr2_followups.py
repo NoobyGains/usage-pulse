@@ -533,10 +533,21 @@ class ReinstallKeepsOtherStatusLineKeysTest(unittest.TestCase):
         cs.install_status_line()
         self.assertEqual(self._installed()["statusLine"]["type"], "command")
 
-    def test_the_agent_panel_command_is_rewritten_too(self):
-        self._seed({"type": "command", "command": "python /old/claude_status.py", "padding": 2})
+    def _reinstall_over_agent_rows(self, command):
+        self._seed({"type": "command", "command": "python /old/claude_status.py"})
+        data = self._installed()
+        data["subagentStatusLine"] = {"type": "command", "command": command}
+        self.settings.write_text(json.dumps(data), encoding="utf-8")
         cs.install_status_line()
-        self.assertIn("--subagent-status-line", self._installed()["subagentStatusLine"]["command"])
+        return self._installed()
+
+    def test_our_deprecated_agent_panel_command_is_removed(self):
+        data = self._reinstall_over_agent_rows("python /old/claude_status.py --subagent-status-line")
+        self.assertNotIn("subagentStatusLine", data)
+
+    def test_another_tools_agent_panel_command_is_kept(self):
+        data = self._reinstall_over_agent_rows("my-rows.sh")
+        self.assertEqual(data["subagentStatusLine"]["command"], "my-rows.sh")
 
 
 # ---------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 {
   "description": "Keeps the status line pointing at the current plugin folder after a plugin update",
+  "modules": ["./agent-rows.ts"],
   "hooks": {
     "SessionStart": [
       {

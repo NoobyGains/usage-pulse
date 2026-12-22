@@ -166,7 +166,7 @@ Switch any widget on or off, reorder by priority, split the bar over two rows, a
   <img src="assets/agents.gif" alt="The live agent counter and team segment on the bar, and the agent panel rows for three subagents as they run and finish" width="900">
 </p>
 
-The counter and the team segment come from two optional hook groups. The agent panel rows need no hook at all: Claude Code asks Usage Pulse to draw each subagent's row.
+The counter and the team segment come from two optional hook groups. The agent panel rows need neither: the plugin draws them.
 
 ### It tells you when there is something new
 
@@ -384,7 +384,7 @@ python3 ~/.usage-pulse/claude_status.py --install-hooks --only agents,team    # 
 | `team` | TeammateIdle, TaskCreated, TaskCompleted | The agent-team segment, `team 3 · tasks 4/7` | A short Python run on each of those events |
 | `heartbeat` | PostToolUse | The spinner and this session's tool count, plus `last_tool` | A Python run after **every** tool call, and it keeps the repaint timer alive, which is why it is off by default |
 
-The agent panel rows need no hook: `--setup` registers `subagentStatusLine`, and Claude Code then asks Usage Pulse to draw each subagent's row with its status, model, effort, a context bar and elapsed time. `--limits subagent_spawns=200,subagent_concurrent=20,web_searches=200` sets the denominators, since Claude Code enforces those caps but does not report them.
+The agent panel rows need no hook group: once the status line is set up, the plugin draws each subagent's row with its status, model, effort, a context bar and elapsed time. They come with the plugin install only; a git clone or plain download gets Claude Code's own rows. `--limits subagent_spawns=200,subagent_concurrent=20,web_searches=200` sets the denominators, since Claude Code enforces those caps but does not report them.
 
 **Hooks never block Claude.** Every installed hook command ends in `; exit 0`. For the events where exit code 2 would steer Claude Code (SubagentStop, TeammateIdle, TaskCreated, TaskCompleted) that means even a moved or deleted script cannot keep a subagent running or refuse a task, and for the others it means no hook error after each tool call. `--install-hooks` refuses to touch a `settings.json` that is not valid JSON, and your other hooks are left alone.
 
@@ -469,7 +469,7 @@ With no flag and JSON on stdin (how Claude Code runs it) it prints the status li
 
 Setup
   --setup [--non-interactive]         Guided setup: status line, hooks, providers, theme, widgets
-  --install                           Install the status line, agent-panel rows and /pulse (no questions)
+  --install                           Install the status line and /pulse (no questions)
   --update                            Update a git install to the latest release
   --uninstall                         Remove the status line, hooks and /pulse from Claude Code's settings
   --help                              Show this list (also -h)
@@ -535,7 +535,7 @@ Info
 
 Internal
   --host copilot                      Status line for GitHub Copilot CLI (run by Copilot CLI)
-  --subagent-status-line              Agent-panel rows (run by Claude Code)
+  --subagent-status-line              Agent-panel rows (run by the plugin)
   --hook-refresh [tool]               PostToolUse hook
   --hook-subagent-start               SubagentStart hook
   --hook-subagent-stop                SubagentStop hook

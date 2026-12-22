@@ -347,7 +347,7 @@ class WizardDefaultsTest(_WithProviders):
         self.assertEqual(self.run_wizard(ENTER_THROUGH), 0)
         data = self.settings_data()
         self.assertIn("claude_status.py", data["statusLine"]["command"])
-        self.assertIn("--subagent-status-line", data["subagentStatusLine"]["command"])
+        self.assertNotIn("subagentStatusLine", data)
         self.assertTrue((self.cfg_dir / "commands" / "pulse.md").exists())
         # Interactive defaults: live agents + team hooks, heartbeat off.
         self.assertEqual(cs._installed_pulse_hooks(data), {"agents", "team"})
@@ -610,7 +610,7 @@ class NonInteractiveTest(_WithProviders):
             self.assertEqual(cs.cmd_setup(["--setup", "--non-interactive"]), 0)
         data = self.settings_data()
         self.assertIn("claude_status.py", data["statusLine"]["command"])
-        self.assertIn("subagentStatusLine", data)
+        self.assertNotIn("subagentStatusLine", data)
         self.assertEqual(cs._installed_pulse_hooks(data), set())
         self.assertTrue((self.cfg_dir / "commands" / "pulse.md").exists())
         self.assertEqual(self.set_calls[0]["enable"], {"claude:b", "codex"})

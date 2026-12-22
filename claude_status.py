@@ -10546,7 +10546,7 @@ def _append_provider_rows(line, config):
 
 
 # ---------------------------------------------------------------------------
-# Subagent status line (the `subagentStatusLine` setting)
+# Agent-panel rows (drawn by the plugin's mod, hooks/agent-rows.ts)
 # ---------------------------------------------------------------------------
 
 SUBAGENT_STATUS_GLYPHS = {
@@ -10667,7 +10667,7 @@ def _clip_visible(text, width):
 def cmd_subagent_status_line():
     """Handle --subagent-status-line: render the agent panel's rows.
 
-    Claude Code sends every visible subagent row as one JSON object on stdin
+    hooks/agent-rows.ts sends the subagent rows as one JSON object on stdin
     and expects one JSON line of ``{"id", "content"}`` per row we want to
     override. Rows we say nothing about keep their default rendering, so any
     failure here degrades to Claude Code's own display rather than a blank
@@ -10979,6 +10979,20 @@ def sync_status_line_refresh(config=None):
     return interval
 
 
+def _drop_subagent_status_line(settings):
+    """Remove our ``subagentStatusLine`` from *settings*; True when it was there.
+
+    Claude Code deprecated the setting and warns while it is present. The
+    plugin's mod (hooks/agent-rows.ts) draws the rows instead. Another tool's
+    entry is left alone.
+    """
+    block = settings.get("subagentStatusLine")
+    if isinstance(block, dict) and "claude_status.py" in str(block.get("command", "")):
+        del settings["subagentStatusLine"]
+        return True
+    return False
+
+
 def install_status_line():
     settings_path = _claude_config_dir() / "settings.json"
     script_path = _win_portable_path(Path(__file__).resolve())
@@ -11023,12 +11037,7 @@ def install_status_line():
         status_line.pop("refreshInterval", None)
     settings["statusLine"] = status_line
 
-    # Render the agent-panel rows too. Claude Code falls back to its own row
-    # rendering for anything we don't emit, so this can only add information.
-    settings["subagentStatusLine"] = {
-        "type": "command",
-        "command": _pulse_command(python_cmd, script_path, "--subagent-status-line", settings),
-    }
+    _drop_subagent_status_line(settings)
 
     # No hooks installed here — static status bar by default.
     # Use --animate on for always-on animation (installs hooks automatically)
@@ -11041,7 +11050,6 @@ def install_status_line():
     utf8_print(f"Installed status line to {settings_path}")
     if backup:
         utf8_print(f"Previous settings.json kept at {backup}")
-    utf8_print("Installed subagent status line (per-agent rows in the agent panel)")
     utf8_print(f"Command: {status_command}")
     if status_command.startswith("& "):
         utf8_print("Note: Git for Windows (Git Bash) was not found, so the command is written for PowerShell.")
@@ -11349,8 +11357,9 @@ def cmd_sync_install_path():
     a fortnight after an update, so a status line registered from the old
     folder dies with it (issue #54). The plugin's SessionStart hook runs this
     at every session start: when settings.json runs usage-pulse from another
-    plugin folder, the status line, the agent-panel rows, whichever hook
-    groups were installed, and /pulse are re-registered from here. A git or
+    plugin folder, the status line, whichever hook groups were installed, and
+    /pulse are re-registered from here. It also removes the deprecated
+    ``subagentStatusLine`` that earlier versions wrote. A git or
     manual install the user chose on purpose is never touched, and nothing is
     printed when there is nothing to do. Returns a process exit code.
     """
@@ -11366,6 +11375,13 @@ def cmd_sync_install_path():
     old_path = Path(os.path.expandvars(str(old).replace("$HOME", str(Path.home()))))
     try:
         if old_path.resolve() == here:
+            if _is_plugin_cache_path(here) and _drop_subagent_status_line(settings):
+                settings_path = _claude_config_dir() / "settings.json"
+                try:
+                    _backup_settings(settings_path)
+                    _atomic_json_write(settings_path, settings)
+                except OSError:
+                    pass   # the old entry still works; the next session tries again
             return 0
     except OSError:
         pass
@@ -12067,7 +12083,8 @@ def _setup_env_lines(env):
     else:
         lines.append("Status line   not set")
     lines.append("Agent panel   " + {"ours": "usage-pulse rows", "other": "another tool's rows",
-                                     "none": "Claude Code's default rows"}[env["subagent_line"]])
+                                     "none": "usage-pulse rows (plugin)" if env["install_kind"] == "plugin"
+                                     else "Claude Code's default rows"}[env["subagent_line"]])
     hooks = ", ".join(g for g in HOOK_GROUP_NAMES if g in env["hooks"]) or "none"
     lines.append(f"Hooks         {hooks}")
     lines.append("/pulse        " + ("installed" if env["pulse_command"] else "not installed"))
@@ -12168,11 +12185,11 @@ def _setup_changes(original, plan, env):
     out = []
     if plan["install"]:
         if env["status_line"] == "ours":
-            out.append("Status line: reinstall usage-pulse + agent-panel rows + /pulse")
+            out.append("Status line: reinstall usage-pulse + /pulse")
         elif env["status_line"] == "other":
             out.append(f"Status line: replace {_sanitize(env['status_line_cmd'])[:50]} with usage-pulse")
         else:
-            out.append("Status line: install usage-pulse + agent-panel rows + /pulse")
+            out.append("Status line: install usage-pulse + /pulse")
     else:
         out.append("Status line: leave as it is")
     add = [g for g in HOOK_GROUP_NAMES if g in plan["hooks"]]
@@ -12285,8 +12302,8 @@ def _setup_interactive(env):
         kind = env["status_line"]
         if kind == "ours":
             title = "Reinstall the usage-pulse status line?"
-            body = ["Refreshes the command in settings.json, the agent-panel rows",
-                    "(subagentStatusLine) and the /pulse command. Safe to repeat."]
+            body = ["Refreshes the command in settings.json and the /pulse command.",
+                    "Safe to repeat."]
         elif kind == "other":
             title = "Replace your current status line?"
             body = [f"settings.json runs: {_sanitize(env['status_line_cmd'])[:70]}",
@@ -12294,8 +12311,8 @@ def _setup_interactive(env):
                     "finishes, so you can put it back."]
         else:
             title = "Install the usage-pulse status line?"
-            body = ["Adds statusLine and subagentStatusLine (one row per running agent)",
-                    "to settings.json, and the /pulse command for later tweaks."]
+            body = ["Adds statusLine to settings.json, and the /pulse command for",
+                    "later tweaks."]
         r = _screen_confirm(step, title, plan["install"], body=body)
         if isinstance(r, bool):
             plan["install"] = r
@@ -12562,7 +12579,7 @@ def _validate_budget(text):
 def _setup_noninteractive(env):
     """Unattended setup with safe defaults. Returns a process exit code.
 
-    Installs the status line, the agent-panel rows and /pulse, and switches on
+    Installs the status line and /pulse, and switches on
     newly detected file/login providers. It installs no hooks and never
     enables MiniMax: an unattended install keeps a static bar.
     """
@@ -12596,7 +12613,7 @@ def _setup_noninteractive(env):
         utf8_print(f"Replaced your previous status line command: {_sanitize(plan['replaced_status_line'])}")
     utf8_print("")
     prov_txt = (", ".join(sorted(enable)) if enable else (plan["provider_note"] or "none"))
-    utf8_print(f"Set up: status line, agent-panel rows, /pulse. Providers: {prov_txt}. Hooks: none.")
+    utf8_print(f"Set up: status line, /pulse. Providers: {prov_txt}. Hooks: none.")
     utf8_print("For hooks, theme and widgets run --setup in a terminal, or /pulse setup inside Claude Code.")
     return 0 if ok else 1
 
@@ -13338,7 +13355,7 @@ def cmd_providers(argv):
 CLI_GROUPS = ("Setup", "Look", "Widgets", "Providers", "Hooks", "Info", "Internal")
 CLI_FLAGS = [
     ("--setup", "[--non-interactive]", "Setup", "Guided setup: status line, hooks, providers, theme, widgets"),
-    ("--install", "", "Setup", "Install the status line, agent-panel rows and /pulse (no questions)"),
+    ("--install", "", "Setup", "Install the status line and /pulse (no questions)"),
     ("--update", "", "Setup", "Update a git install to the latest release"),
     ("--uninstall", "", "Setup", "Remove the status line, hooks and /pulse from Claude Code's settings"),
     ("--help", "", "Setup", "Show this list (also -h)"),
@@ -13386,7 +13403,7 @@ CLI_FLAGS = [
     ("--heatmap", "", "Info", "Usage heatmap"),
     ("--debug-stdin", "", "Info", "Save and parse the JSON Claude Code pipes in"),
     ("--host", "copilot", "Internal", "Status line for GitHub Copilot CLI (run by Copilot CLI)"),
-    ("--subagent-status-line", "", "Internal", "Agent-panel rows (run by Claude Code)"),
+    ("--subagent-status-line", "", "Internal", "Agent-panel rows (run by the plugin)"),
     ("--hook-refresh", "[tool]", "Internal", "PostToolUse hook"),
     ("--hook-subagent-start", "", "Internal", "SubagentStart hook"),
     ("--hook-subagent-stop", "", "Internal", "SubagentStop hook"),

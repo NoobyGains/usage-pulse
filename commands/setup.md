@@ -11,7 +11,7 @@ Set up the usage-pulse status bar. Safe to run again: it only refreshes what is 
 
 2. **Run setup with defaults.** Execute: `python "SCRIPT_PATH" --setup --non-interactive` (use `python3` if `python` is not found).
 
-   A plugin can't register a status line itself, so this writes `statusLine` and `subagentStatusLine` (one row per running agent) into Claude Code's `settings.json` (in `$CLAUDE_CONFIG_DIR` if set, else `~/.claude`), copies the `/pulse` command, and turns on rows for any other accounts or tools it detects. It installs no hooks.
+   A plugin can't register a status line itself, so this writes `statusLine` into Claude Code's `settings.json` (in `$CLAUDE_CONFIG_DIR` if set, else `~/.claude`), copies the `/pulse` command, and turns on rows for any other accounts or tools it detects. It installs no hooks.
 
 3. **Report.** Show the short environment report it prints, in plain words. If it exited with an error (for example an invalid `settings.json`), show the message and stop.
 

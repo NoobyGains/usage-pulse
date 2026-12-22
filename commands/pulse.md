@@ -105,7 +105,7 @@ Tip line to show once: **Quick commands:** `/pulse ocean` set a theme · `/pulse
 
 This mirrors the terminal wizard. First offer it: "For the full-screen version with live previews, type `!PY "SCRIPT_PATH" --setup`. Or answer a few questions here." Continue here unless they switch.
 
-**5.1 Status line.** Read settings.json. If `statusLine.command` contains `claude_status.py`, it is installed: skip to 5.2. If another command is there, ask whether to replace it and tell them what it is. Then run `PY "SCRIPT_PATH" --install` (adds statusLine, the agent-panel rows via subagentStatusLine, and /pulse).
+**5.1 Status line.** Read settings.json. If `statusLine.command` contains `claude_status.py`, it is installed: skip to 5.2. If another command is there, ask whether to replace it and tell them what it is. Then run `PY "SCRIPT_PATH" --install` (adds statusLine and /pulse).
 
 **5.2 Hooks** (multi-select):
 ```

@@ -12,6 +12,10 @@ Ideas, not promises:
 - Reading `~/.claude/tasks/<team>/` so the team widget can show task subjects.
 - A `skills/` layout for the plugin.
 
+### Changed
+
+- **The agent-panel rows no longer use `subagentStatusLine`**, which Claude Code deprecated in favor of mods. The plugin now ships a mod (`hooks/agent-rows.ts`) that draws them with the same renderer. `--install` and `--setup` no longer write the setting, and the plugin's `SessionStart` hook removes the one earlier versions wrote, which ends the deprecation warning. A git clone or plain download has no mod, so after the next `--install` it shows Claude Code's own rows.
+
 ## [3.9.1] - 2026-11-13
 
 ### Fixed

@@ -181,13 +181,6 @@ class StatusLineRunsInEveryShellTest(_CommandSandbox):
         command = self.installed()["statusLine"]["command"]
         self.run_everywhere(command, hook_shells(), [])
 
-    def test_plain_interpreter_agent_panel_rows(self):
-        self.require_plain_interpreter()
-        self.pin(launcher=None, git_bash=True)
-        cs.install_status_line()
-        command = self.installed()["subagentStatusLine"]["command"]
-        self.run_everywhere(command, hook_shells(), ["--subagent-status-line"])
-
     def test_plain_interpreter_non_blocking_hooks(self):
         self.require_plain_interpreter()
         self.pin(launcher=None, git_bash=True)
@@ -216,7 +209,6 @@ class StatusLineRunsInEveryShellTest(_CommandSandbox):
         self.assertIn("with space", command)
         shells = hook_shells("pwsh7", "powershell5.1")
         self.run_everywhere(command, shells, [])
-        self.run_everywhere(self.installed()["subagentStatusLine"]["command"], shells, ["--subagent-status-line"])
         cs.install_hooks({"heartbeat", "agents"})
         for event, flag in (("PostToolUse", "--hook-refresh"), ("SubagentStop", "--hook-subagent-stop")):
             self.run_everywhere(self.hook_command(event, flag), shells, [flag])

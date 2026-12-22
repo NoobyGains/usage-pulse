@@ -80,7 +80,7 @@ class InstallCommandTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             data = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
             self.assertIn("claude_status.py", data["statusLine"]["command"])
-            self.assertIn("--subagent-status-line", data["subagentStatusLine"]["command"])
+            self.assertNotIn("subagentStatusLine", data)
             self.assertNotIn("hooks", data, "unattended setup installs no hooks")
             command = home / ".claude" / "commands" / "pulse.md"
             self.assertEqual(command.read_text(encoding="utf-8"),
